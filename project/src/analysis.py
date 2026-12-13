@@ -33,6 +33,43 @@ def count_by_year(games):
 
     return years
 
+def positive_percent(game):
+    positive = game["positive_ratings"]
+    negative = game["negative_ratings"]
+    total = positive + negative
+
+    if total == 0:
+        return None
+
+    return positive / total * 100
+
+
+def average_rating_by_group(games):
+    totals = {"Бесплатные": 0, "Платные": 0}
+    counts = {"Бесплатные": 0, "Платные": 0}
+
+    for game in games:
+        rating = positive_percent(game)
+
+        if rating is None:
+            continue
+
+        if game["price"] == 0:
+            group = "Бесплатные"
+        else:
+            group = "Платные"
+
+        totals[group] += rating
+        counts[group] += 1
+
+    averages = {}
+
+    for group in totals:
+        if counts[group] > 0:
+            averages[group] = totals[group] / counts[group]
+
+    return averages
+
 if __name__ == "__main__":
     project_folder = Path(__file__).resolve().parent.parent
     games = load_games(project_folder / "data" / "source.csv")
@@ -51,3 +88,23 @@ if __name__ == "__main__":
 
     for year in sorted(years):
         print(year, "—", years[year])
+
+    ratings = average_rating_by_group(games)
+
+    print("Средняя доля положительных отзывов:")
+
+    for group in ratings:
+        print(group, "—", round(ratings[group], 2), "%")
+
+    best_group = max(ratings, key=ratings.get)
+
+    print("Группа с наибольшей средней оценкой:", best_group)
+
+    if "Бесплатные" in ratings and "Платные" in ratings:
+        difference = ratings["Платные"] - ratings["Бесплатные"]
+
+        print(
+            "Разница: платные минус бесплатные —",
+            round(difference, 2),
+            "процентного пункта"
+        )
