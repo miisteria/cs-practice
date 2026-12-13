@@ -74,37 +74,54 @@ if __name__ == "__main__":
     project_folder = Path(__file__).resolve().parent.parent
     games = load_games(project_folder / "data" / "source.csv")
 
-    print("Количество игр:", len(games))
-    print("Средняя цена, GBP:", round(average_price(games), 2))
-
     groups = count_by_price_group(games)
-
-    print("Бесплатных игр:", groups["Бесплатные"])
-    print("Платных игр:", groups["Платные"])
-
     years = count_by_year(games)
-
-    print("Количество игр по годам:")
-
-    for year in sorted(years):
-        print(year, "—", years[year])
-
     ratings = average_rating_by_group(games)
 
-    print("Средняя доля положительных отзывов:")
+    best_group = max(ratings, key=ratings.get)
+    busiest_year = max(years, key=years.get)
+
+    lines = [
+        f"Количество игр: {len(games)}",
+        f"Средняя цена, GBP: {average_price(games):.2f}",
+        f"Бесплатных игр: {groups['Бесплатные']}",
+        f"Платных игр: {groups['Платные']}",
+        "",
+        "Количество игр по годам:"
+    ]
+
+    for year in sorted(years):
+        lines.append(f"{year} — {years[year]}")
+
+    lines.append(
+        f"Больше всего выпусков: {busiest_year} — "
+        f"{years[busiest_year]} игр"
+    )
+
+    lines.append("")
+    lines.append("Средняя доля положительных отзывов:")
 
     for group in ratings:
-        print(group, "—", round(ratings[group], 2), "%")
+        lines.append(f"{group} — {ratings[group]:.2f}%")
 
-    best_group = max(ratings, key=ratings.get)
-
-    print("Группа с наибольшей средней оценкой:", best_group)
+    lines.append(
+        f"Группа с наибольшей средней оценкой: {best_group}"
+    )
 
     if "Бесплатные" in ratings and "Платные" in ratings:
         difference = ratings["Платные"] - ratings["Бесплатные"]
 
-        print(
-            "Разница: платные минус бесплатные —",
-            round(difference, 2),
-            "процентного пункта"
+        lines.append(
+            f"Разница: платные минус бесплатные — "
+            f"{difference:.2f} процентного пункта"
         )
+
+    text = "\n".join(lines)
+
+    print(text)
+
+    results_folder = project_folder / "results"
+    results_folder.mkdir(exist_ok=True)
+
+    output_path = results_folder / "answers.txt"
+    output_path.write_text(text + "\n", encoding="utf-8")
